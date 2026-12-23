@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>雪豹 · liumade</title>
+<meta name="description" content="雪豹的个人主页：小游戏、AI 玩法和正在做的事。">
+<style>
+  :root{--bg:#0b1a22;--card:#12262f;--line:#1f3a45;--text:#eef4f2;--muted:#9fb6b4;--accent:#f2a56b;--accent2:#5fc2c9}
+  @media (prefers-color-scheme: light){:root{--bg:#f6f2ea;--card:#ffffff;--line:#e6ded0;--text:#1d2a2f;--muted:#5d6f72;--accent:#d9773f;--accent2:#1f8a93}}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:680px;margin:0 auto;padding:64px 22px 48px}
+  .hero{display:flex;align-items:center;gap:18px;margin-bottom:28px}
+  .avatar{width:72px;height:72px;border-radius:50%;flex:none;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:30px;font-weight:800;color:#fff;letter-spacing:1px}
+  h1{font-size:30px;letter-spacing:1px}
+  .tag{color:var(--muted);font-size:15px}
+  .intro{font-size:17px;margin-bottom:36px}
+  h2{font-size:13px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin:34px 0 14px;font-weight:600}
+  .card{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:12px;transition:transform .15s,border-color .15s}
+  a.card:hover{transform:translateY(-2px);border-color:var(--accent)}
+  .card b{font-size:17px;display:block}
+  .card span{color:var(--muted);font-size:14px}
+  .card .go{float:right;color:var(--accent);font-size:14px;font-weight:600}
+  ul.now{list-style:none}
+  ul.now li{padding:10px 0;border-bottom:1px dashed var(--line);font-size:15px}
+  ul.now li:last-child{border-bottom:none}
+  .links{display:flex;flex-wrap:wrap;gap:10px}
+  .links a{text-decoration:none;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-size:14px}
+  .links a:hover{border-color:var(--accent2);color:var(--accent2)}
+  footer{margin-top:52px;color:var(--muted);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="hero">
+    <div class="avatar">豹</div>
+    <div>
+      <h1>雪豹</h1>
+      <div class="tag">爱折腾 AI 的人</div>
+    </div>
+  </section>
+
+  <p class="intro">你好，这里是我的小角落。平时喜欢研究各种 AI 工具，用它们做小游戏、写东西，顺便把好用的免费资源整理出来。</p>
+
+  <h2>作品</h2>
+  <a class="card" href="./tidewater.html">
+    <span class="go">去玩 →</span>
+    <b>潮汐图鉴 · 一分钟钓鱼</b>
+    <span>竖屏网页小游戏，手机打开就能玩，不用下载。</span>
+  </a>
+
+  <h2>最近在做</h2>
+  <ul class="now">
+    <li>用 AI 做网页小游戏</li>
+    <li>整理零成本玩 AI 的方法和免费资源</li>
+    <li>研究海外 AI 产品的玩法</li>
+  </ul>
+
+  <h2>找到我</h2>
+  <div class="links">
+    <a href="https://github.com/" rel="noopener">GitHub</a>
+    <a href="mailto:kestrel4729@atomicmail.io">邮箱 kestrel4729@atomicmail.io</a>
+  </div>
+
+  <footer>© 2026 雪豹 · liumade.localhost.cc</footer>
+</main>
+</body>
+</html>

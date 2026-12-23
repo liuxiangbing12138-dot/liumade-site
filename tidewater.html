@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>潮汐图鉴 · 一分钟钓鱼</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{height:100%;overflow:hidden;background:#06222e;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  #stage{position:relative;width:min(100vw,56.25vh);height:min(177.78vw,100vh);margin:0 auto;overflow:hidden;background:linear-gradient(#f7c873 0%,#f2a56b 26%,#2e7d8c 27%,#155e73 55%,#0a3d52 100%)}
+  canvas{position:absolute;inset:0;width:100%;height:100%}
+  .hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5}
+  .pill{background:rgba(4,34,46,.55);color:#fff;border-radius:999px;padding:7px 14px;font-size:15px;font-weight:700;backdrop-filter:blur(4px)}
+  .pill small{font-weight:400;opacity:.75;font-size:12px}
+  #albumBtn{pointer-events:auto;border:none;cursor:pointer}
+  #title{position:absolute;top:9%;width:100%;text-align:center;color:#fff;z-index:4;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+  #title h1{font-size:34px;letter-spacing:6px}
+  #title p{margin-top:6px;font-size:15px;opacity:.95}
+  #msg{position:absolute;top:38%;width:100%;text-align:center;color:#fff;font-size:26px;font-weight:800;z-index:6;pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.5);transition:transform .12s}
+  #msg.pop{transform:scale(1.25)}
+  #action{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 34px);z-index:7;border:none;cursor:pointer;
+    background:linear-gradient(#ffb347,#ff7e3d);color:#fff;font-size:22px;font-weight:800;letter-spacing:2px;
+    padding:16px 52px;border-radius:999px;box-shadow:0 8px 24px rgba(255,126,61,.5),inset 0 2px 0 rgba(255,255,255,.5);min-height:60px;min-width:200px}
+  #action:active{transform:translateX(-50%) scale(.96)}
+  #action:disabled{opacity:.55}
+  #powerWrap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 112px);width:62%;height:14px;border-radius:99px;background:rgba(255,255,255,.25);z-index:7;display:none;overflow:hidden}
+  #power{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#7ee08a,#ffd94d,#ff5f45)}
+  #hint{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:100%;text-align:center;color:rgba(255,255,255,.85);font-size:13px;z-index:5;pointer-events:none}
+  .sheet{position:absolute;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:rgba(3,25,35,.55)}
+  .card{background:#fffdf6;border-radius:22px;padding:26px 24px;width:86%;max-width:360px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4);animation:up .3s ease}
+  @keyframes up{from{transform:translateY(26px);opacity:0}to{transform:none;opacity:1}}
+  .card h2{font-size:24px;color:#0a3d52}
+  .card .big{font-size:52px;font-weight:900;color:#ff7e3d;margin:8px 0}
+  .card p{color:#456;font-size:15px;line-height:1.6}
+  .card button{margin-top:18px;border:none;cursor:pointer;background:linear-gradient(#ffb347,#ff7e3d);color:#fff;font-size:19px;font-weight:800;padding:14px 44px;border-radius:999px;min-height:54px}
+  #grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+  .slot{background:#eef6f7;border-radius:14px;padding:10px 2px;font-size:12px;color:#0a3d52}
+  .slot .f{font-size:26px;display:block;line-height:1.25}
+  .slot.locked{opacity:.45}
+  .slot.locked .f{filter:grayscale(1) brightness(.4)}
+  .rare{color:#b8860b!important;font-weight:800}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <div class="pill"><small>时间</small> <span id="time">60</span>s</div>
+    <div class="pill"><small>得分</small> <span id="score">0</span></div>
+    <button class="pill" id="albumBtn">图鉴 <span id="albumCount">0/12</span></button>
+  </div>
+  <div id="title"><h1>潮汐图鉴</h1><p>按住蓄力，松手抛竿 · 鱼咬钩时立刻点！</p></div>
+  <div id="msg"></div>
+  <div id="powerWrap"><div id="power"></div></div>
+  <button id="action">按住蓄力抛竿</button>
+  <div id="hint">抛得越远，鱼越稀有 · 一局 60 秒</div>
+
+  <div class="sheet" id="endSheet"><div class="card">
+    <h2>⏰ 时间到！</h2><div class="big" id="finalScore">0</div>
+    <p id="finalText"></p>
+    <button id="againBtn">再来一局</button>
+  </div></div>
+
+  <div class="sheet" id="albumSheet"><div class="card">
+    <h2>🐟 潮汐图鉴</h2><p>钓到的鱼会点亮，凑齐 12 种吧</p>
+    <div id="grid"></div>
+    <button id="closeAlbum">继续钓鱼</button>
+  </div></div>
+</div>
+
+<script>
+"use strict";
+const FISH=[
+ {n:"小鲫鱼",e:"🐟",pts:10,w:1},{n:"鲤鱼",e:"🐠",pts:15,w:1},{n:"鲈鱼",e:"🐡",pts:20,w:1},
+ {n:"秋刀鱼",e:"🐟",pts:25,w:2},{n:"鲑鱼",e:"🍣",pts:35,w:2},{n:"金枪鱼",e:"🐠",pts:45,w:2},
+ {n:"河豚",e:"🐡",pts:60,w:3},{n:"锦鲤",e:"🎏",pts:80,w:3},{n:"章鱼",e:"🐙",pts:100,w:3},
+ {n:"海龟",e:"🐢",pts:140,w:4},{n:"鲨鱼",e:"🦈",pts:200,w:4},{n:"传说·龙鱼",e:"🐉",pts:400,w:5}
+];
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d");
+let W,H,DPR;
+function resize(){const r=$("stage").getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2);
+  W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener("resize",resize);resize();
+
+let album={};try{album=JSON.parse(localStorage.getItem("tidewater-album")||"{}")}catch(e){}
+let best=+(localStorage.getItem("tidewater-best")||0);
+let state="ready"; // ready|charging|casting|waiting|bite|reeling|over
+let score=0,timeLeft=60,combo=0,caught=0,power=0,powerDir=1;
+let bobber=null,biteAt=0,biteWindow=0,particles=[],floaters=[],shake=0,t=0,lastTs=0,fishJump=null;
+
+function albumCount(){return Object.keys(album).length}
+function refreshHud(){$("score").textContent=score;$("time").textContent=Math.max(0,Math.ceil(timeLeft));
+  $("albumCount").textContent=albumCount()+"/12";}
+function say(txt,pop){const m=$("msg");m.textContent=txt;m.classList.toggle("pop",!!pop);
+  if(pop)setTimeout(()=>m.classList.remove("pop"),140);}
+function setBtn(txt,dis){const b=$("action");b.textContent=txt;b.disabled=!!dis;b.style.display=txt?"":"none";}
+
+function startGame(){score=0;timeLeft=60;combo=0;caught=0;state="ready";bobber=null;fishJump=null;
+  $("title").style.display="none";$("endSheet").style.display="none";say("");setBtn("按住蓄力抛竿");refreshHud();}
+
+function cast(){state="casting";const dist=0.25+power*0.62; // fraction of width
+  bobber={x:W*0.30,y:H*0.30,tx:W*(0.30+dist*0.62),ty:H*(0.34+dist*0.34),p:0,power:power};
+  setBtn("");say("");}
+function landBobber(){state="waiting";const wait=900+Math.random()*2600-(bobber.power*500);
+  biteAt=performance.now()+Math.max(500,wait);setBtn("等待咬钩…",true);say("");}
+function bite(){state="bite";biteWindow=performance.now()+650;shake=4;say("❗ 咬钩了，快点！",true);
+  setBtn("拉！");if(navigator.vibrate)navigator.vibrate(60);}
+function miss(){combo=0;say("鱼跑了…");state="ready";bobber=null;setBtn("按住蓄力抛竿");}
+function pickFish(p){const roll=Math.random()+p*0.55; // farther -> rarer
+  let idx=Math.floor(Math.pow(Math.min(roll,1.35)/1.35,1.7)*12);idx=Math.min(11,idx);
+  if(Math.random()<0.012+p*0.02)idx=11;return FISH[idx];}
+function catchFish(){const react=1-(biteWindow-performance.now())/650;
+  const f=pickFish(bobber.power);combo++;caught++;
+  const bonus=Math.round(f.pts*(0.5+react*0.5))+ (combo>1?(combo-1)*5:0);
+  score+=bonus;const isNew=!album[f.n];album[f.n]=(album[f.n]||0)+1;
+  try{localStorage.setItem("tidewater-album",JSON.stringify(album))}catch(e){}
+  fishJump={e:f.e,x:bobber.tx,y:bobber.ty,p:0};
+  for(let i=0;i<26;i++)particles.push({x:bobber.tx,y:bobber.ty,vx:(Math.random()-.5)*5,vy:-Math.random()*5-1,life:1});
+  floaters.push({x:bobber.tx,y:bobber.ty-30,txt:"+"+bonus,life:1});
+  say((isNew?"✨ 新图鉴！":"")+f.e+" "+f.n+(combo>1?" · "+combo+"连钓":""),true);
+  if(navigator.vibrate)navigator.vibrate([40,40,80]);
+  state="ready";bobber=null;setBtn("按住蓄力抛竿");refreshHud();}
+function endGame(){state="over";setBtn("");say("");bobber=null;
+  const nb=score>best;if(nb){best=score;try{localStorage.setItem("tidewater-best",best)}catch(e){}}
+  $("finalScore").textContent=score;
+  $("finalText").innerHTML="钓到 "+caught+" 条鱼 · 图鉴 "+albumCount()+"/12<br>"+
+    (nb?"🏆 新纪录！":"最高纪录 "+best+" 分")+(albumCount()>=12?"<br>🎉 图鉴已集齐，你是潮汐之王！":"");
+  $("endSheet").style.display="flex";}
+
+const btn=$("action");
+function pressStart(e){e.preventDefault();
+  if(state==="ready"){if(timeLeft>=60&&score===0)startGame();
+    state="charging";power=0;powerDir=1;$("powerWrap").style.display="block";setBtn("松手抛竿！");}
+  else if(state==="bite"){catchFish();}}
+function pressEnd(e){e.preventDefault();
+  if(state==="charging"){$("powerWrap").style.display="none";cast();}}
+btn.addEventListener("pointerdown",pressStart);
+btn.addEventListener("pointerup",pressEnd);
+btn.addEventListener("pointercancel",pressEnd);
+$("againBtn").onclick=startGame;
+$("albumBtn").onclick=()=>{const g=$("grid");g.innerHTML=FISH.map(f=>{
+  const got=album[f.n];return '<div class="slot'+(got?"":" locked")+'"><span class="f">'+f.e+'</span>'+
+  (got?f.n+" ×"+got:"？？？")+'<br><span class="'+(f.w>=4?"rare":"")+'">'+f.pts+'分</span></div>'}).join("");
+  $("albumSheet").style.display="flex";};
+$("closeAlbum").onclick=()=>$("albumSheet").style.display="none";
+
+function draw(){
+  ctx.clearRect(0,0,W,H);t+=0.016;
+  ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=0.85;if(shake<0.3)shake=0;}
+  // sun
+  const sg=ctx.createRadialGradient(W*0.78,H*0.13,4,W*0.78,H*0.13,W*0.34);
+  sg.addColorStop(0,"rgba(255,244,200,.95)");sg.addColorStop(0.25,"rgba(255,214,130,.55)");sg.addColorStop(1,"rgba(255,214,130,0)");
+  ctx.fillStyle=sg;ctx.fillRect(0,0,W,H*0.4);
+  ctx.fillStyle="#fff3cf";ctx.beginPath();ctx.arc(W*0.78,H*0.13,W*0.055,0,7);ctx.fill();
+  // distant hills
+  ctx.fillStyle="rgba(20,80,95,.55)";ctx.beginPath();ctx.moveTo(0,H*0.27);
+  ctx.quadraticCurveTo(W*0.25,H*0.20,W*0.5,H*0.27);ctx.quadraticCurveTo(W*0.8,H*0.21,W,H*0.27);
+  ctx.lineTo(W,H*0.285);ctx.lineTo(0,H*0.285);ctx.fill();
+  // waves
+  for(let i=0;i<5;i++){const y=H*(0.32+i*0.13);ctx.strokeStyle="rgba(255,255,255,"+(0.20-i*0.025)+")";
+    ctx.lineWidth=2;ctx.beginPath();
+    for(let x=0;x<=W;x+=8){const yy=y+Math.sin(x*0.03+t*2+i*1.7)*3;x===0?ctx.moveTo(x,yy):ctx.lineTo(x,yy);}ctx.stroke();}
+  // underwater silhouettes
+  ctx.font=(W*0.07)+"px serif";ctx.globalAlpha=0.20;
+  ctx.fillText("🐟",((t*22)%(W+80))-60,H*0.62);ctx.fillText("🐠",W-(((t*16)%(W+80))-60),H*0.78);
+  ctx.fillText("🐙",((t*10+W*0.4)%(W+80))-60,H*0.88);ctx.globalAlpha=1;
+  // pier + fisher
+  ctx.fillStyle="#6b4429";ctx.fillRect(0,H*0.315,W*0.30,10);
+  for(let i=0;i<3;i++)ctx.fillRect(W*(0.03+i*0.11),H*0.315,8,H*0.09);
+  const fx=W*0.17,fy=H*0.315;
+  ctx.font=(W*0.13)+"px serif";ctx.textAlign="center";ctx.fillText("🧑‍🎣",fx,fy-4);
+  // rod + line
+  const tipX=fx+W*0.13,tipY=fy-H*0.105;
+  ctx.strokeStyle="#4a2f1c";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(fx+W*0.03,fy-H*0.055);
+  ctx.quadraticCurveTo(fx+W*0.10,fy-H*0.10,tipX,tipY);ctx.stroke();
+  if(bobber){ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=1.4;ctx.beginPath();
+    ctx.moveTo(tipX,tipY);ctx.quadraticCurveTo((tipX+bobber.x)/2,Math.min(tipY,bobber.y)-H*0.03,bobber.x,bobber.y);ctx.stroke();
+    // ripple + bobber
+    const rp=(t*26)%22;ctx.strokeStyle="rgba(255,255,255,"+(0.5-rp/50)+")";ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(bobber.x,bobber.y+3,rp+6,(rp+6)*0.32,0,0,7);ctx.stroke();
+    ctx.fillStyle="#ff5f45";ctx.beginPath();ctx.arc(bobber.x,bobber.y,W*0.016,0,7);ctx.fill();
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(bobber.x,bobber.y-W*0.008,W*0.010,0,7);ctx.fill();}
+  if(fishJump){fishJump.p+=0.03;const p=fishJump.p;
+    const y=fishJump.y-Math.sin(Math.min(p,1)*Math.PI)*H*0.16;
+    ctx.font=(W*0.16)+"px serif";ctx.fillText(fishJump.e,fishJump.x,y);
+    if(p>=1)fishJump=null;}
+  // particles & floaters
+  particles=particles.filter(p=>p.life>0);particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=0.22;p.life-=0.03;
+    ctx.fillStyle="rgba(190,235,255,"+p.life+")";ctx.beginPath();ctx.arc(p.x,p.y,3.4,0,7);ctx.fill();});
+  floaters=floaters.filter(f=>f.life>0);floaters.forEach(f=>{f.y-=1.1;f.life-=0.02;
+    ctx.font="800 "+(W*0.075)+"px sans-serif";ctx.fillStyle="rgba(255,217,77,"+f.life+")";
+    ctx.strokeStyle="rgba(0,0,0,"+(f.life*0.5)+")";ctx.lineWidth=3;
+    ctx.strokeText(f.txt,f.x,f.y);ctx.fillText(f.txt,f.x,f.y);});
+  ctx.restore();
+}
+function loop(ts){const dt=Math.min(0.05,(ts-lastTs)/1000||0);lastTs=ts;
+  if(state!=="ready"||score>0||caught>0){if(state!=="over"&&$("title").style.display==="none"){
+    timeLeft-=dt;if(timeLeft<=0){timeLeft=0;refreshHud();endGame();}else refreshHud();}}
+  if(state==="charging"){power+=powerDir*dt*1.15;if(power>=1){power=1;powerDir=-1}if(power<=0){power=0;powerDir=1}
+    $("power").style.width=(power*100)+"%";}
+  if(state==="casting"&&bobber){bobber.p+=dt*1.7;const p=Math.min(bobber.p,1);
+    bobber.x=W*0.30+(bobber.tx-W*0.30)*p;
+    bobber.y=H*0.30+(bobber.ty-H*0.30)*p-Math.sin(p*Math.PI)*H*0.13;
+    if(p>=1){bobber.x=bobber.tx;bobber.y=bobber.ty;landBobber();}}
+  if(state==="waiting"&&performance.now()>=biteAt)bite();
+  if(state==="bite"&&performance.now()>biteWindow)miss();
+  draw();requestAnimationFrame(loop);}
+refreshHud();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
